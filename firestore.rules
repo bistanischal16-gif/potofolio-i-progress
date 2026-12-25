@@ -18,9 +18,13 @@ service cloud.firestore {
       allow read: if request.auth != null && isAdmin();
       allow create: if true; // anyone can submit a contact form
     }
-    // Users collection for admin role fallback
+    // Users are an admin-managed allowlist. Clients may read their own
+    // document for verification, but must never be able to create or edit
+    // role data themselves (otherwise any authenticated user could become an
+    // admin by writing { role: 'admin' }).
     match /users/{userId} {
-      allow read, write: if request.auth != null && request.auth.uid == userId;
+      allow read: if request.auth != null && request.auth.uid == userId;
+      allow write: if false;
     }
     // Helper function to check admin role
     function isAdmin() {
