@@ -24,6 +24,7 @@ export function AdminOverviewPage() {
   const [loading, setLoading] = useState(true);
   const [seeding, setSeeding] = useState(false);
   const [seedMessage, setSeedMessage] = useState<string | null>(null);
+  const [loadError, setLoadError] = useState<string | null>(null);
   const [stats, setStats] = useState({
     publishedBlogs: 0,
     draftBlogs: 0,
@@ -34,6 +35,7 @@ export function AdminOverviewPage() {
 
   const loadStats = async () => {
     setLoading(true);
+    setLoadError(null);
     try {
       const [blogs, projects, messages] = await Promise.all([
         getAllBlogs(),
@@ -47,6 +49,8 @@ export function AdminOverviewPage() {
         totalMessages: messages.length,
         unreadMessages: messages.filter((m) => m.status === 'unread').length,
       });
+    } catch (err) {
+      setLoadError(getReadableFirebaseError(err, 'Unable to load dashboard metrics.'));
     } finally {
       setLoading(false);
     }
@@ -125,6 +129,17 @@ export function AdminOverviewPage() {
 
       {loading ? (
         <LoadingSpinner label="Loading dashboard metrics..." />
+      ) : loadError ? (
+        <div role="alert" className="rounded-2xl border border-red-400/20 bg-red-400/10 p-5 text-sm text-red-200">
+          <p>{loadError}</p>
+          <button
+            type="button"
+            onClick={() => void loadStats()}
+            className="mt-3 rounded-lg border border-red-300/30 px-3 py-1.5 text-xs font-semibold hover:bg-red-400/10"
+          >
+            Try again
+          </button>
+        </div>
       ) : (
         <div className="space-y-8">
           <div className="grid gap-5 sm:grid-cols-2 xl:grid-cols-4">
